@@ -498,7 +498,7 @@
       '## Gear, starting with one line "Stat priority: ..."',
       '### Leveling gear (table: Levels | Slot | Item | Where to get it | AH price)',
       '#### Level 20, #### Level 30, #### Level 40, #### Level 50 and ### Pre-raid best in slot, each a table: Slot | Item | Where to get it | Boss / source | Drop chance | Dungeon level | AH price.',
-      '   "Where to get it" is the dungeon name, Quest, Vendor, or the crafting profession. For a quest, "Boss / source" is the quest name with its zone in brackets. For crafted gear, "Boss / source" is the profession skill its recipe needs, then where the recipe comes from, like "Skill 205: Taught by trainers", "Skill 220: Sold by Darnall (Moonglade)" or "Skill 130: World drop"; in the Leveling gear table, write that after the profession, like "Tailoring (skill 100: Taught by trainers)". One row per slot; list Finger and Trinket twice.',
+      '   "Where to get it" is the dungeon name, Quest, Vendor, or the crafting profession. For a quest, "Boss / source" is the quest name with its zone in brackets. For crafted gear, "Boss / source" is the profession skill its recipe needs, then where the recipe comes from, like "Skill 205: Taught by trainers", "Skill 220: Sold by Darnall (Moonglade)", "Skill 130: Dropped by <enemy> (<dungeon or zone>)" or "Skill 130: World drop"; in the Leveling gear table, write that after the profession, like "Tailoring (skill 100: Taught by trainers)". One row per slot; list Finger and Trinket twice.',
       '   Only gear this class will use: ' + armor + ' armor, and weapons it can use.',
       '   In every gear table, write each item as a Wowhead link with its item ID, like [Nacreous Shell Necklace](https://www.wowhead.com/forever/item=12345). For a quest, link the quest the same way (quest=12345). Use the exact in-game names.',
       '#### Quest rewards checklist (one line per quest: Zone: Quest name → Item (level))',
@@ -508,7 +508,7 @@
       '## Misc: ### Add-ons (table: Add-on | What it does), ### Notes (bullets), ### Sources (bullets with links)',
       '',
       'Use WoW Forever sources (Wowhead\'s WoW Forever pages first) for items, quests, drop chances, recipe skills and recipe sources. Don\'t use Classic, Season of Discovery or retail pages: their numbers can be different.',
-      'For each crafted item, look up the recipe skill and where the recipe comes from (trainer, vendor, drop or quest) on its WoW Forever page on Wowhead (www.wowhead.com/forever, "Requires Tailoring (205)") and check them against a second WoW Forever source. Never guess: leave out where it comes from if you can\'t find it, and if no WoW Forever source has the skill, or they disagree and you can\'t tell which is right, write — instead.'
+      'For each crafted item, look up the recipe skill and where the recipe comes from (trainer, vendor, drop or quest) on its WoW Forever page on Wowhead (www.wowhead.com/forever, "Requires Tailoring (205)") and check them against a second WoW Forever source. When the recipe is a drop, name the enemy that drops it and the dungeon or zone it\'s in; write "World drop" only when a source says it drops from many enemies. Never guess: leave out where it comes from if you can\'t find it, and if no WoW Forever source has the skill, or they disagree and you can\'t tell which is right, write — instead.'
     ].join('\n');
   }
 
