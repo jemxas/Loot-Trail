@@ -90,7 +90,7 @@ The website always has the newest list.
 | Part | Current version | Download |
 | --- | --- | --- |
 | Loot Trail add-on | 1.5.6 | [CurseForge](https://www.curseforge.com/wow/addons/loot-trail) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/addon-v1.5.6) |
-| Website | 1.3.1 | [jemxas.github.io/Loot-Trail](https://jemxas.github.io/Loot-Trail/) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/site-v1.3.1) |
+| Website | 1.4.0 | [jemxas.github.io/Loot-Trail](https://jemxas.github.io/Loot-Trail/) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/site-v1.4.0) |
 
 Each finished update gets a post on the [Releases](https://github.com/jemxas/Loot-Trail/releases) page. Add-on releases include a zip you can unpack straight into your `Interface/AddOns` folder.
 
@@ -147,6 +147,10 @@ Each finished update gets a post on the [Releases](https://github.com/jemxas/Loo
 - **Dungeon runs:** the current run's bosses in order with who needs each drop, a dungeon map (with the Dungeon Journal add-on) and an optional mini map.
 - **More:** a minimap button, keybinds and controller combos for every page, settings under Options > AddOns, the version shown in the window, and new commands (`/gtrail help` lists them).
 - Your codes and settings from 1.3 carry over.
+
+#### Website 1.4.0
+- **Recipe skills:** the prompt for Claude now asks for the skill each crafted item's recipe needs, and where the recipe comes from. You can also type the skill in by hand.
+- **WoW Forever sources only:** the prompt tells Claude to use WoW Forever pages, not Classic ones, and never to guess.
 
 #### Website 1.3.1
 - **New address:** jemxas.github.io/Loot-Trail (the project is now Loot-Trail on GitHub too).

@@ -275,7 +275,14 @@
     TEXT.forEach(function (t) { var v = d.text[t[0]]; if (v && v.trim()) parts.push('#' + t[0] + '^' + clean(v)); });
     rows.forEach(function (x) {
       var lvl = x.r.src === 'Quest' ? ((x.q && x.q.level) || bracketLevel(x.b)) : x.r.src === 'Dungeon' ? dungeonLevel(x.r, x.b) : bracketLevel(x.b);
-      parts.push(['G', x.b, x.slot, clean(x.item), x.r.src || '', clean(x.r.where), clean(x.r.boss), x.qid || '', x.itemID || '', lvl].join('^'));
+      var g = ['G', x.b, x.slot, clean(x.item), x.r.src || '', clean(x.r.where), clean(x.r.boss), x.qid || '', x.itemID || '', lvl];
+      // Crafted gear: the skill its recipe needs and where the recipe comes from, last so a Loot Trail that doesn't know them skips them.
+      if (x.r.src === 'Crafted') {
+        var sk = skillFrom(x.r.skill), fr = clean(x.r.from);
+        if (sk || fr) g.push(sk || '');
+        if (fr) g.push(fr);
+      }
+      parts.push(g.join('^'));
     });
     return parts.join('~');
   }
@@ -290,6 +297,7 @@
       if (x.r.src === 'Quest' && !x.qid) out.push(['warn', where + ' is a quest reward, but its quest wasn\'t found. Paste the Wowhead quest link.']);
       if (x.info && x.info.close && !itemIdFrom(x.r.id)) out.push(['info', where + ' wasn\'t an exact name, so it was matched to "' + x.info.close + '". Check that\'s the right item.']);
       if (x.r.src === 'Dungeon' && !x.itemID) out.push(['warn', where + ' wasn\'t found in the item list. Check the spelling, or paste its Wowhead link or item ID in the box next to it.']);
+      if (x.r.src === 'Crafted' && !skillFrom(x.r.skill)) out.push(['info', where + ' has no recipe skill. Add the skill its recipe needs if a WoW Forever source has it.']);
       if (x.r.src === 'Dungeon' && !String(x.r.where || '').trim()) out.push(['warn', where + ' needs its dungeon.']);
       if (x.info && x.info.cl === 4 && BODY.indexOf(x.slot) >= 0 && x.info.sub >= 1 && x.info.sub <= 4) {
         var lvl = bracketLevel(x.b), ok = [main[0]];
@@ -348,6 +356,26 @@
     if (/^trinket/.test(s)) return taken['Trinket 1'] ? 'Trinket 2' : 'Trinket 1';
     return map[s] || null;
   }
+  // The crafting skill a recipe needs, from a cell like "Skill 205", "205" or "Requires Tailoring (205)". 0 when there's none.
+  function skillFrom(v) {
+    var m = /^(?:recipe\s*:?\s*)?(?:requires?\s+)?(?:(?:blacksmithing|tailoring|leatherworking|engineering|jewelcrafting|alchemy|enchanting)\s+)?(?:skill\s*:?\s*)?\(?(?:skill\s*:?\s*)?(\d{1,3})\)?$/i.exec(String(v || '').trim());
+    return m && +m[1] >= 1 && +m[1] <= 300 ? +m[1] : 0;
+  }
+  // "Skill 205: Sold by Darnall (Moonglade)": the skill, and where the recipe comes from. Either can be missing.
+  function recipeFrom(v) {
+    var t = String(v || '').trim().replace(/^\((.*)\)$/, '$1').trim();
+    var one = skillFrom(t); if (one) return { skill: one, from: '' };
+    var m = /^((?:requires?\s+)?(?:[a-z]+\s+)?\(?(?:skill\s*)?\d{1,3}\)?)\s*[:;,.\u00b7\u2013\u2014-]\s*(.+)$/i.exec(t);
+    if (m && skillFrom(m[1])) return { skill: skillFrom(m[1]), from: m[2].trim() };
+    return { skill: 0, from: '' };
+  }
+  // "Tailoring", or "Tailoring (skill 205: Trainer)": the profession, the skill and the recipe's source. Null when it isn't a profession.
+  function craftFrom(w) {
+    var m = /^([a-z]+)\s*,?\s*(.*)$/i.exec(w);
+    if (!m || CRAFTS.indexOf(m[1].toLowerCase()) < 0) return null;
+    var got = recipeFrom(m[2]);
+    return !m[2] || got.skill ? { prof: m[1], skill: got.skill, from: got.from } : null;
+  }
   function gearRow(c, lvl) {
     // Leveling gear: Levels | Slot | Item | Where to get it | AH price
     // Level tables: Slot | Item | Where to get it | Boss / source | Drop chance | Dungeon level | AH price
@@ -368,18 +396,20 @@
       });
     };
     where = unlink(where); boss = unlink(boss);
-    var w = where.trim(), lw = w.toLowerCase(), src, outWhere = w, outBoss = boss;
-    if (lvl) {
+    var w = where.trim(), lw = w.toLowerCase(), src, outWhere = w, outBoss = boss, craft = craftFrom(w);
+    if (craft) { src = 'Crafted'; outWhere = craft.prof; outBoss = ''; if (!craft.skill) { var cell = recipeFrom(boss); craft.skill = cell.skill; craft.from = cell.from; } }
+    else if (lvl) {
       var m = /^(.*?),\s*(.*?)(\s*\(.*\))?$/.exec(w);
       if (/^quest\b/i.test(w)) { src = 'Quest'; outWhere = w.replace(/^quest:?\s*/i, ''); }
       else if (m && m[2]) { src = 'Dungeon'; outWhere = m[1]; outBoss = m[2]; }
       else src = 'Other';
     } else if (lw === 'quest') { src = 'Quest'; outWhere = boss; outBoss = ''; }
     else if (lw === 'vendor') { src = 'Vendor'; outWhere = boss; outBoss = ''; }
-    else if (CRAFTS.indexOf(lw) >= 0) { src = 'Crafted'; outWhere = w; outBoss = ''; }
     else if (!w || w === '—') src = 'Other';
     else { src = 'Dungeon'; outBoss = boss.replace(/\s*\((upper|lower) spire\)\s*$/i, ''); }
     var row = { slot: slot, item: item.trim(), src: src, where: outWhere, boss: outBoss, dlevel: dlevel, levels: levels };
+    if (craft && craft.skill) row.skill = String(craft.skill);
+    if (craft && craft.from) row.from = craft.from;
     if (itemId) row.id = String(itemId);
     if (questId) row.qlink = questId;
     return row;
@@ -468,16 +498,17 @@
       '## Gear, starting with one line "Stat priority: ..."',
       '### Leveling gear (table: Levels | Slot | Item | Where to get it | AH price)',
       '#### Level 20, #### Level 30, #### Level 40, #### Level 50 and ### Pre-raid best in slot, each a table: Slot | Item | Where to get it | Boss / source | Drop chance | Dungeon level | AH price.',
-      '   "Where to get it" is the dungeon name, Quest, Vendor, or the crafting profession. For a quest, "Boss / source" is the quest name with its zone in brackets. One row per slot; list Finger and Trinket twice.',
+      '   "Where to get it" is the dungeon name, Quest, Vendor, or the crafting profession. For a quest, "Boss / source" is the quest name with its zone in brackets. For crafted gear, "Boss / source" is the profession skill its recipe needs, then where the recipe comes from, like "Skill 205: Taught by trainers", "Skill 220: Sold by Darnall (Moonglade)" or "Skill 130: World drop"; in the Leveling gear table, write that after the profession, like "Tailoring (skill 100: Taught by trainers)". One row per slot; list Finger and Trinket twice.',
       '   Only gear this class will use: ' + armor + ' armor, and weapons it can use.',
-      '   In every gear table, write each item as a Wowhead link with its item ID, like [Nacreous Shell Necklace](https://www.wowhead.com/classic/item=12345). For a quest, link the quest the same way (quest=12345). Use the exact in-game names.',
+      '   In every gear table, write each item as a Wowhead link with its item ID, like [Nacreous Shell Necklace](https://www.wowhead.com/forever/item=12345). For a quest, link the quest the same way (quest=12345). Use the exact in-game names.',
       '#### Quest rewards checklist (one line per quest: Zone: Quest name → Item (level))',
       '### Consumables and enchants (table: Type | Item | Effect)',
       '## Combat: ### Specializations (table: Spec | Role | Best for | Notes), ### Leveling talents (table: Levels | Talent | Tree | Ranks | What it does), ### Endgame build, ### Rotation (Solo: numbered list, then Dungeons: numbered list)',
       '## Professions (table: Profession | Why it suits the class | Leveling tips), then ### What to look out for (bullets)',
       '## Misc: ### Add-ons (table: Add-on | What it does), ### Notes (bullets), ### Sources (bullets with links)',
       '',
-      'Use WoW Forever sources (Wowhead\'s WoW Forever pages first) for items, quests and drop chances.'
+      'Use WoW Forever sources (Wowhead\'s WoW Forever pages first) for items, quests, drop chances, recipe skills and recipe sources. Don\'t use Classic, Season of Discovery or retail pages: their numbers can be different.',
+      'For each crafted item, look up the recipe skill and where the recipe comes from (trainer, vendor, drop or quest) on its WoW Forever page on Wowhead (www.wowhead.com/forever, "Requires Tailoring (205)") and check them against a second WoW Forever source. Never guess: leave out where it comes from if you can\'t find it, and if no WoW Forever source has the skill, or they disagree and you can\'t tell which is right, write — instead.'
     ].join('\n');
   }
 
@@ -664,15 +695,16 @@
         '<span><input class="item" data-g="item" data-s="' + esc(slot) + '" value="' + esc(r.item || '') + '" placeholder="No guide item" aria-label="' + esc(slot) + ' item"><span class="chip-slot" data-chip="' + esc(slot) + '"></span></span>' +
         '<select data-g="src" data-s="' + esc(slot) + '" aria-label="' + esc(slot) + ' source">' + opts(SOURCES, src) + '</select>' +
         '<input data-g="where" data-s="' + esc(slot) + '" value="' + esc(r.where || '') + '" placeholder="' + esc(hint) + '" aria-label="' + esc(slot) + ' where">' +
-        '<input data-g="boss" data-s="' + esc(slot) + '" value="' + esc(r.boss || '') + '" placeholder="' + (src === 'Dungeon' ? 'Boss' : '') + '" aria-label="' + esc(slot) + ' boss"' + (src === 'Dungeon' ? '' : ' disabled') + '></div>';
+        (src === 'Crafted' ? '<input data-g="skill" data-s="' + esc(slot) + '" value="' + esc(r.skill || '') + '" placeholder="Recipe skill" inputmode="numeric" aria-label="' + esc(slot) + ' recipe skill"></div>' :
+        '<input data-g="boss" data-s="' + esc(slot) + '" value="' + esc(r.boss || '') + '" placeholder="' + (src === 'Dungeon' ? 'Boss' : '') + '" aria-label="' + esc(slot) + ' boss"' + (src === 'Dungeon' ? '' : ' disabled') + '></div>');
     }).join('');
     return '<h2>Gear</h2><p class="muted">In the same order as the guide template\'s Gear section: stat priority, the gear tables, then consumables. The quest rewards checklist builds itself from the quest items.</p>' +
       textField('stats', d) +
       '<div class="note"><span class="dot">i</span><span><b>Armor and weapon rule</b>Only ' + esc(ARMOR_TEXT[d.cls]) + ' armor, and weapons a ' + esc(d.cls) + ' can use.</span></div>' +
       '<div class="row"><h3 style="flex:1">' + esc(bracketName(b)) + ' gear</h3>' +
       BRACKETS.map(function (x) { return pill('bracket', x[0], x[1], b === x[0], ' sm'); }).join('') + '</div>' +
-      '<p class="muted small">For each slot: the item, where it comes from, and the quest (name or Wowhead link) or the dungeon and boss. Leave a slot empty if the guide has nothing for it.</p>' +
-      '<div class="tbl-wrap"><div class="tbl"><div class="tr th"><span>Slot</span><span>Item</span><span>From</span><span>Quest or dungeon</span><span>Boss</span></div>' + rows + '</div></div>' +
+      '<p class="muted small">For each slot: the item, where it comes from, and the quest (name or Wowhead link), the dungeon and boss, or the profession and the skill its recipe needs. Leave a slot empty if the guide has nothing for it.</p>' +
+      '<div class="tbl-wrap"><div class="tbl"><div class="tr th"><span>Slot</span><span>Item</span><span>From</span><span>Quest or dungeon</span><span>Boss or recipe skill</span></div>' + rows + '</div></div>' +
       '<h3>Quest rewards checklist</h3><div class="list" id="questlist"></div>' +
       textField('consumables', d);
   }
