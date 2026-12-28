@@ -515,7 +515,7 @@
   // ---------------------------------------------------------------- rendering
   function nav() {
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
-      a.classList.toggle('on', a.getAttribute('data-page') === S.page);
+      a.classList.toggle('on', a.getAttribute('data-page') === (S.page === 'full' ? 'find' : S.page));
     });
   }
   function render() {
@@ -586,7 +586,9 @@
       '<div class="note good"><span class="dot">✓</span><span><b>Guide ready</b>Its full guide code is ready to copy.</span></div>' +
       '<div class="code" data-code="' + esc(g.slug) + '">Loading the code…</div>' +
       '<div class="row"><button class="btn gold" data-act="copy-full" data-slug="' + esc(g.slug) + '">Copy full guide code</button>' +
-      '<button class="btn" data-act="share" data-slug="' + esc(g.slug) + '">Copy share link</button></div>' +
+      '<button class="btn" data-act="share" data-slug="' + esc(g.slug) + '">Copy share link</button>' +
+      // Opens in its own tab, so it can sit on a second screen while you play.
+      '<a class="btn" href="#/guide/' + esc(g.slug) + '/full" target="_blank" rel="noopener">View full guide</a></div>' +
       '<p class="muted small">The whole guide and its gear by level.</p>' +
       // The short gear-only code, until everyone is on a Loot Trail that reads full codes.
       '<p class="muted small">Still on Gear Trail 1.3? <a href="#" data-act="copy-guide" data-slug="' + esc(g.slug) + '">Copy the older gear code</a></p></div>';
@@ -607,6 +609,129 @@
     }).catch(function () {
       var box = document.querySelector('[data-code="' + slug + '"]');
       if (box) { box.textContent = 'Code not available. This guide file couldn\'t be loaded.'; box.classList.add('off'); }
+    });
+  }
+
+  // ---- The whole guide on one page (#/guide/<slug>/full), read from its full guide code
+  // A code's text puts " // " between lines and " · " between a table's cells.
+  var VIEW_HEADS = {
+    tips: ['Level', 'Task', 'Description'], consumables: ['Type', 'Item', 'What it does'],
+    specs: ['Spec', 'Role', 'Best for', 'Notes'], talents: ['Level', 'Talent', 'Tree', 'Ranks', 'What it does'],
+    endgame: ['Talent', 'Tree', 'Ranks', 'What it does'],
+    prof: ['Profession', 'Why it suits the class', 'Leveling tips'], addons: ['Add-on', 'What it does']
+  };
+  var VIEW_BULLETS = ['profLook', 'notes', 'sources'];
+  function readGT2(code) {
+    var out = { text: {}, gear: {} };
+    String(code || '').split('~').forEach(function (part) {
+      var f = part.split('^');
+      if (f[0].charAt(0) === '#') out.text[f[0].slice(1)] = f.slice(1).join('^').trim();
+      else if (f[0] === 'G' && f[3]) {
+        (out.gear[f[1]] = out.gear[f[1]] || []).push({ slot: f[2], item: f[3], src: f[4] || '', where: f[5] || '', boss: f[6] || '',
+          qid: +f[7] || 0, itemID: +f[8] || 0, level: +f[9] || 0, skill: f[10] || '', from: f[11] || '' });
+      }
+    });
+    return out;
+  }
+  function extLink(url, label) { return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'; }
+  function wowhead(kind, id, label) { return id ? extLink('https://www.wowhead.com/forever/' + kind + '=' + id, esc(label)) : esc(label); }
+  // Guide text is written by players: everything is escaped, and only web links become links.
+  function rich(t) {
+    var out = '', last = 0, m, re = /\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|https?:\/\/[^\s<>")]+/g;
+    while ((m = re.exec(t))) {
+      var url = m[2] || m[0], tail = '';
+      if (!m[2]) { tail = (/[.,;:!?]+$/.exec(url) || [''])[0]; url = url.slice(0, url.length - tail.length); }
+      out += esc(t.slice(last, m.index)) + extLink(url, esc(m[1] || url)) + esc(tail);
+      last = m.index + m[0].length;
+    }
+    return out + esc(t.slice(last));
+  }
+  function viewTable(heads, rows, cls) {
+    // Each cell also carries its column's name, which shows beside it on a phone.
+    return '<table class="gv-table ' + cls + '"><thead><tr>' + heads.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr>' + r.map(function (c, i) {
+          var span = i === r.length - 1 && r.length < heads.length ? ' colspan="' + (heads.length - r.length + 1) + '"' : '';
+          return '<td data-h="' + esc(span ? '' : heads[i]) + '"' + span + '>' + c + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function viewText(key, value) {
+    var html = '', run = [], kind = '';
+    function flush() {
+      if (kind === 'table') html += viewTable(VIEW_HEADS[key], run, 'gv-' + key);
+      else if (kind === 'ol') html += '<ol>' + run.map(function (x) { return '<li value="' + x[0] + '">' + rich(x[1]) + '</li>'; }).join('') + '</ol>';
+      else if (kind === 'ul') html += '<ul>' + run.map(function (x) { return '<li>' + rich(x) + '</li>'; }).join('') + '</ul>';
+      run = []; kind = '';
+    }
+    function put(k, v) { if (kind !== k) flush(); kind = k; run.push(v); }
+    value.split(' // ').forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var heads = VIEW_HEADS[key], c = line.split(' · '), num = /^(\d{1,3})[.)]\s+(.+)$/.exec(line);
+      if (heads && c.length > 1) {
+        if (c.length > heads.length) c = c.slice(0, heads.length - 1).concat(c.slice(heads.length - 1).join(' · '));
+        put('table', c.map(rich));
+      } else if (num) put('ol', [+num[1], num[2]]);
+      else if (VIEW_BULLETS.indexOf(key) >= 0) put('ul', line);
+      else { flush(); html += /^[^.]{1,60}:$/.test(line) ? '<h4>' + rich(line.slice(0, -1)) + '</h4>' : '<p>' + rich(line) + '</p>'; }
+    });
+    flush();
+    return html;
+  }
+  function viewGear(b, rows) {
+    return viewTable(['Slot', 'Item', 'From', 'Where to get it'], rows.map(function (r) {
+      var where = '', extra = '';
+      if (r.src === 'Quest') where = wowhead('quest', r.qid, r.where || (r.qid ? 'See the quest' : ''));
+      else {
+        where = [r.boss, r.where].filter(Boolean).map(esc).join(' · ');
+        if (r.src === 'Crafted') extra = (r.skill ? 'Recipe skill ' + esc(r.skill) : '') + (r.skill && r.from ? ' · ' : '') + rich(r.from);
+      }
+      // A quest or dungeon with no known level carries the table's own level, which says nothing.
+      if ((r.src === 'Quest' || r.src === 'Dungeon') && r.level && r.level !== bracketLevel(b)) extra = r.src + ' level ' + r.level;
+      return [esc(r.slot), '<b class="gv-item">' + wowhead('item', r.itemID, r.item) + '</b>', esc(r.src),
+        (where || '—') + (extra ? '<span class="gv-extra">' + extra + '</span>' : '')];
+    }), 'gv-gear');
+  }
+  function renderFull(g) {
+    var data = readGT2(g.gt2), groups = [];
+    function text(keys, own) {
+      return keys.map(function (k) {
+        var v = data.text[k]; if (!v) return '';
+        if (k === 'stats') v = v.replace(/^stat priority:\s*/i, '');   // its heading says it already
+        var name = TEXT.filter(function (t) { return t[0] === k; })[0][1];
+        return (own ? '' : '<h3>' + esc(name) + '</h3>') + viewText(k, v);
+      }).join('');
+    }
+    function group(id, name, body) { if (body) groups.push([id, name, body]); }
+    group('overview', 'Overview', text(['summary'], true));
+    group('tips', 'Leveling tips', text(['tips'], true));
+    group('gear', 'Gear', text(['stats']) + BRACKETS.map(function (b) {
+      return data.gear[b[0]] ? '<h3>' + esc(b[1] === 'Leveling' ? 'Leveling gear' : b[1]) + '</h3>' + viewGear(b[0], data.gear[b[0]]) : '';
+    }).join('') + text(['consumables']));
+    group('combat', 'Combat', text(['specs', 'talents', 'endgame', 'rotation', 'dungeons']));
+    group('prof', 'Professions', (data.text.prof ? viewText('prof', data.text.prof) : '') + text(['profLook']));
+    group('misc', 'Misc', text(['addons', 'notes', 'sources']));
+    return '<div class="panel gv-head"><a class="gv-back" href="#/guide/' + esc(g.slug) + '">← Back to Find a guide</a>' +
+      '<div><h2>' + esc(g.class + ' — ' + g.spec + ' (' + FAC[g.faction] + ')') + '</h2>' +
+      '<p class="muted gv-by">Made by ' + esc(g.madeBy) + ' · updated ' + esc(g.updated) + '</p></div>' +
+      '<div class="row"><button class="btn gold" data-act="copy-full" data-slug="' + esc(g.slug) + '">' + (g.gt2 ? 'Copy full guide code' : 'Copy gear code') + '</button>' +
+      '<button class="btn" data-act="share-full" data-slug="' + esc(g.slug) + '">Copy share link</button></div></div>' +
+      (groups.length ? '<nav class="gv-jump" aria-label="Guide sections">' + groups.map(function (x) { return pill('jump', x[0], x[1], false, ' sm'); }).join('') + '</nav>' +
+        groups.map(function (x) { return '<section class="panel gv" id="gv-' + x[0] + '" tabindex="-1"><h2>' + x[1] + '</h2>' + x[2] + '</section>'; }).join('')
+        : '<div class="note bad"><span class="dot">!</span><span><b>Gear code only</b>This guide has no full guide code yet, so there is nothing more to show here.</span></div>');
+  }
+  function showFull(slug) {
+    nav();
+    var app = el('app');
+    app.innerHTML = '<div class="panel"><p class="muted">Loading the guide…</p></div>';
+    loadGuide(slug).then(function (g) {
+      if (S.page !== 'full' || S.focus !== slug) return;   // left the page while it loaded
+      app.innerHTML = renderFull(g);
+      document.title = g.spec + ' ' + g.class + ' guide - Loot Trail';
+    }).catch(function () {
+      if (S.page !== 'full' || S.focus !== slug) return;
+      app.innerHTML = '<div class="note bad"><span class="dot">!</span><span><b>Guide not found</b>This guide couldn\'t be loaded. ' +
+        '<a href="#/find">Find a guide</a></span></div>';
     });
   }
 
@@ -856,6 +981,13 @@
       };
       if (DATA.guideFiles[slug]) go(DATA.guideFiles[slug]); else loadGuide(slug).then(go);
     }
+    else if (act === 'jump') {
+      var sec = el('gv-' + v);
+      if (sec) { sec.scrollIntoView({ block: 'start' }); sec.focus({ preventScroll: true }); }
+    }
+    else if (act === 'share-full') {
+      copy(location.href.split('#')[0] + '#/guide/' + b.getAttribute('data-slug') + '/full', 'Share link copied');
+    }
     else if (act === 'share') {
       copy(location.href.split('#')[0] + '#/guide/' + b.getAttribute('data-slug'), 'Share link copied');
     }
@@ -903,6 +1035,13 @@
   // ---------------------------------------------------------------- routing
   function route() {
     var h = location.hash || '#/find';
+    document.title = 'Loot Trail guides';
+    var full = /^#\/guide\/([a-z0-9-]+)\/full$/.exec(h);
+    if (full) {
+      S.page = 'full'; S.focus = full[1];
+      window.scrollTo(0, 0); showFull(full[1]);
+      return;
+    }
     var m = /^#\/guide\/([a-z0-9-]+)/.exec(h);
     if (m) {
       S.page = 'find'; S.focus = m[1];

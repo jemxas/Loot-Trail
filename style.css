@@ -29,7 +29,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .wrap { max-width: 1320px; margin: 0 auto; padding: 0 16px; }
 
 /* The window: double gold border, like the in-game window. */
-.gtwin { max-width: 1320px; margin: 0 auto; border: 4px double var(--frame-gold); border-radius: 10px; overflow: hidden; background: var(--top); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+.gtwin { max-width: 1320px; margin: 0 auto; border: 4px double var(--frame-gold); border-radius: 10px; overflow: hidden; overflow: clip; background: var(--top); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
 @media (max-width: 1352px) { .gtwin { margin: 0 16px; } }
 @media (max-width: 520px) { body { padding-top: 8px; } .gtwin { margin: 0 8px; border-width: 3px; } }
 
@@ -188,3 +188,40 @@ button.card:hover { border-color: var(--sel-line); }
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
 }
 @media (max-width: 520px) { .cover::after { background-size: 34px 34px; } }
+
+/* The whole guide on one page */
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+a.btn:hover { color: #fff; }
+.gv-head h2 { font-size: 30px; }
+.gv-by { margin: 4px 0 0; }
+.gv-back { font-size: 14px; align-self: flex-start; }
+.gv-jump { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 8px; z-index: 5; align-self: flex-start; background: var(--top); border: 1px solid var(--top-line); border-radius: 24px; padding: 6px; }
+.gv { gap: 12px; scroll-margin-top: 66px; }
+.gv:focus { outline: none; }
+.gv h2 { font-size: 26px; color: var(--gold); }
+.gv h3 { margin-top: 12px; }
+.gv h4 { margin: 4px 0 0; font-size: 15px; color: var(--label); }
+.gv p, .gv ol, .gv ul { margin: 0; font-size: 16px; line-height: 1.55; max-width: 85ch; }
+.gv ol, .gv ul { padding-left: 24px; }
+.gv li { margin: 4px 0; }
+.gv li::marker { color: var(--gold); }
+.gv a { overflow-wrap: anywhere; }
+.gv-table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--field); border: 1px solid var(--line2); }
+.gv-table th { text-align: left; color: var(--label); font-size: 13px; font-weight: 600; background: var(--deep); }
+.gv-table th, .gv-table td { padding: 8px 12px; vertical-align: top; border-bottom: 1px solid var(--line2); }
+.gv-table td:first-child { color: var(--label); font-weight: 600; width: 130px; }
+.gv-table td:nth-child(2) { width: 27%; }
+.gv-gear td:nth-child(3) { width: 90px; }
+.gv-item, .gv-item a { color: var(--gold); }
+.gv-extra { display: block; color: var(--label); font-size: 13px; }
+/* On a phone each row becomes its own block, so nothing scrolls sideways. */
+@media (max-width: 640px) {
+  .gv-table, .gv-table tbody, .gv-table tr, .gv-table td { display: block; }
+  .gv-table thead { display: none; }
+  .gv-table tr { padding: 10px 12px; border-bottom: 1px solid var(--line2); }
+  .gv-table td, .gv-table td:first-child, .gv-table td:nth-child(2), .gv-gear td:nth-child(3) { width: auto; padding: 1px 0; border: 0; }
+  .gv-table td:nth-child(2) { font-weight: 600; }
+  .gv-table td:nth-child(n+3)[data-h]:not([data-h=""])::before { content: attr(data-h) ": "; color: var(--label); }
+  .gv-jump { position: static; border-radius: 12px; }
+  .gv { scroll-margin-top: 8px; }
+}

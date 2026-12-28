@@ -32,6 +32,8 @@ Each guide is one **code**. This website is where you find those codes, and wher
 2. Press **Copy code**.
 3. In game, open your quest log, choose the **Loot Trail** tab, press **Paste code**, paste, and press **Load**.
 
+Want to read it first? **View full guide** opens the whole guide on one page.
+
 That's it. Each guide also has a **share link** you can send to a friend, and it opens straight to that guide.
 
 If there's no guide for your pick yet, the site says **Guide not available yet**. You can make it yourself (below).
@@ -90,7 +92,7 @@ The website always has the newest list.
 | Part | Current version | Download |
 | --- | --- | --- |
 | Loot Trail add-on | 1.5.6 | [CurseForge](https://www.curseforge.com/wow/addons/loot-trail) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/addon-v1.5.6) |
-| Website | 1.4.1 | [jemxas.github.io/Loot-Trail](https://jemxas.github.io/Loot-Trail/) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/site-v1.4.1) |
+| Website | 1.5.0 | [jemxas.github.io/Loot-Trail](https://jemxas.github.io/Loot-Trail/) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/site-v1.5.0) |
 
 Each finished update gets a post on the [Releases](https://github.com/jemxas/Loot-Trail/releases) page. Add-on releases include a zip you can unpack straight into your `Interface/AddOns` folder.
 
@@ -147,6 +149,9 @@ Each finished update gets a post on the [Releases](https://github.com/jemxas/Loo
 - **Dungeon runs:** the current run's bosses in order with who needs each drop, a dungeon map (with the Dungeon Journal add-on) and an optional mini map.
 - **More:** a minimap button, keybinds and controller combos for every page, settings under Options > AddOns, the version shown in the window, and new commands (`/gtrail help` lists them).
 - Your codes and settings from 1.3 carry over.
+
+#### Website 1.5.0
+- **New:** View full guide opens a whole guide on one page, in its own tab: overview, leveling tips, gear for every level, combat, professions and misc. Each one has its own share link.
 
 #### Website 1.4.1
 - **Recipe drops:** the prompt for Claude now asks for the enemy that drops a recipe, and the dungeon or zone it's in.
