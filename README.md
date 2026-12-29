@@ -91,12 +91,31 @@ The website always has the newest list.
 
 | Part | Current version | Download |
 | --- | --- | --- |
-| Loot Trail add-on | 1.5.6 | [CurseForge](https://www.curseforge.com/wow/addons/loot-trail) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/addon-v1.5.6) |
+| Loot Trail add-on | 1.6.0 | [CurseForge](https://www.curseforge.com/wow/addons/loot-trail) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/addon-v1.6.0) |
 | Website | 1.5.0 | [jemxas.github.io/Loot-Trail](https://jemxas.github.io/Loot-Trail/) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/site-v1.5.0) |
 
 Each finished update gets a post on the [Releases](https://github.com/jemxas/Loot-Trail/releases) page. Add-on releases include a zip you can unpack straight into your `Interface/AddOns` folder.
 
 ### What changed
+
+#### Add-on 1.6.0: The Discovery Update
+- **New gear unlocked:** reach the level for gear on your guide and you get a popup. The piece gets a gold NEW tag until you've hovered over it.
+- **Lv and AH tags:** Lv is the level you need to wear a piece. AH marks gear that might be on the Auction House. They're on My Loot Trail Path and the Guide page.
+- **Milestone crowns:** collect every piece of a milestone to get a gold crown on its tab and a victory sound.
+- **Zone message:** when you enter a zone with gear you need, chat tells you how many pieces are there.
+- **Next talent:** a gold box in the talent window marks the next talent your guide recommends.
+- **Crafting page:** find it under Guide. It lists the crafted gear on your guide, the skill you need and where the recipe comes from.
+- **Materials checklist:** for recipes you know, it counts what you have in your bags and bank, and helps you find the rest.
+- **Prices you have seen:** search the Auction House for a material and Loot Trail remembers the last price you saw.
+- **Who can make it:** tags show if a piece is BOE or BOP, and if one of your alts can craft it. Log in once on each alt first.
+- **Recipe glow:** if you have the profession, recipes you need for your guide glow like your other guide gear.
+- **Lighter window:** brighter parchment, rounded tags, and a green check mark on gear you have.
+- **Class icons:** friends and groupmates show their class icon.
+- **Dungeon mini map:** the next drop and who it's for sit below the map, left and right arrows change floors, and a controller can use all of it. Set a button in Config > Keybinds, or press X on the Dungeons page.
+- **Fix, history:** friends' drops no longer push your own gear out, and gear you already had isn't logged as new.
+- **Fix, invite menu:** it opens at your mouse when you right-click a friend.
+- **Fix, quest gear:** clicking quest gear on My Loot Trail Path works again.
+- **Fix, Friends page:** the message about a friend having no gear no longer hides behind the character.
 
 #### Add-on 1.5.6
 - **Fix:** Share with friends no longer fills chat with "No player named X is currently playing". Battle.net friends now get Loot Trail's hidden messages through Battle.net instead of whispers. Nothing shows in anyone's chat.

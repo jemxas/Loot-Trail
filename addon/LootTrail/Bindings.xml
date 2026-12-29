@@ -20,4 +20,7 @@
 	<Binding name="LOOTTRAIL_CONFIG" category="ADDONS">
 		LootTrail_Toggle("config")
 	</Binding>
+	<Binding name="LOOTTRAIL_MINIMAP" category="ADDONS">
+		LootTrail_Toggle("minimap")
+	</Binding>
 </Bindings>

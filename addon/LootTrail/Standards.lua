@@ -210,6 +210,7 @@ local BIND = {
     { "LOOTTRAIL_GROUP", "Open Dungeons (Current group)" },
     { "LOOTTRAIL_QUESTS", "Open Quests (Current group)" },
     { "LOOTTRAIL_CONFIG", "Open Config" },
+    { "LOOTTRAIL_MINIMAP", "Controller to the dungeon mini map" },
 }
 GT.BINDS = BIND
 local RESERVED = { ESCAPE = true, PRINTSCREEN = true, UNKNOWN = true }
@@ -452,7 +453,7 @@ function GT.BindBusy() return catching ~= nil end
 -- Watching for combos: hold the first button, then press the second.
 local ACTION_PAGE = { LOOTTRAIL_TOGGLE = false, LOOTTRAIL_PATH = "path", LOOTTRAIL_GUIDE = "guide",
     LOOTTRAIL_FRIENDS = "friends", LOOTTRAIL_GROUP = "dungeons", LOOTTRAIL_QUESTS = "quests",
-    LOOTTRAIL_CONFIG = "config" }
+    LOOTTRAIL_CONFIG = "config", LOOTTRAIL_MINIMAP = "minimap" }
 local wasDown = {}
 -- While the first button(s) of a combo are held, its last button is taken over so it
 -- does nothing else: a hidden do-nothing button gets it (an override binding). Let go
@@ -682,12 +683,14 @@ GT.OpenSettings = OpenSettings
 -- Slash commands -------------------------------------------------------------------
 local KNOWN = { [""] = true, fonttest = true, alerts = true, partycheck = true, checkgroup = true, sync = true, runcheck = true, mapcheck = true, dungeonmap = true, resetrun = true, blocked = true, rewardcheck = true, tipcheck = true, glowtest = true, ["glowtest default"] = true, pad = true, menu = true, window = true,
     friends = true, group = true, dungeons = true, quests = true, config = true, path = true, clear = true, reset = true,
-    guide = true, list = true }
+    guide = true, list = true, sounds = true, talentcheck = true, crafting = true }
 local HELP = {
     { " glowtest", "show the loot, roll and tooltip glow on a guide item (glowtest default: the game's own look)" },
     { "", "paste a guide code, or open the Loot Trail tab" },
     { " menu", "open the Loot Trail window" },
-    { " friends / group / quests / path", "open that page of the window" },
+    { " friends / group / quests / path / crafting", "open that page of the window" },
+    { " sounds", "play the milestone complete sounds, to pick one in Config" },
+    { " talentcheck", "say which talent your guide wants next" },
     { " config", "open the window's settings" },
     { " guide / list", "show the guide, or the gear list" },
     { " minimap", "show or hide the minimap button" },

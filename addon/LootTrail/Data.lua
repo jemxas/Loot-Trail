@@ -114,6 +114,7 @@ GT.OPT_DEFAULTS = {
     tipBanner = true, tipGlow = true, journalTags = true, tagColor = "gold", alertSpot = "toast", padHints = true, runMap = true, runRoute = true, miniMapAsk = true, partyLoot = true,
     -- Behavior
     alert = true, sound = true, alertTime = 8, chatLines = true, arrow = "routes", ownedShow = true,
+    gearUnlocked = true, crownAlert = true, victorySound = 1, zoneLine = true, talentGlow = true,
     -- Co-op
     shareGroup = true, shareFriends = true, clashWarn = true, whoNeeds = true, friendsFeed = true, padTabs = true,
 }
@@ -212,13 +213,18 @@ function GT.Parse(code)
             -- A text section: #key^text
             guide.text[key] = trim(table.concat(f, "^", 2))
         elseif guide.format == 2 and f[1] == "G" then
-            -- A gear row: G^bracket^slot^item^source^where^boss^questID^itemID^level
+            -- A gear row: G^bracket^slot^item^source^where^boss^questID^itemID^level^skill^from
+            -- (crafted items: the skill the recipe needs and where it comes from; older codes leave them out).
             local g = {
                 bracket = trim(f[2]), slot = trim(f[3]), item = trim(f[4] or ""), source = trim(f[5] or ""),
                 where = trim(f[6] or ""), boss = trim(f[7] or ""),
                 questID = tonumber(f[8]) or 0, itemID = tonumber(f[9]) or 0,
             }
             g.level = tonumber(f[10]) or BRACKET_LEVEL[g.bracket] or 0
+            local skill = g.source == "Crafted" and tonumber(f[11]) or 0
+            if skill >= 1 and skill <= 300 then g.skill = skill end
+            local from = g.source == "Crafted" and trim(f[12] or "") or ""
+            if from ~= "" then g.from = from end
             if g.item ~= "" then
                 guide.gear[#guide.gear + 1] = g
                 -- Quests and dungeon drops work exactly as in a GT1 code.

@@ -2494,6 +2494,14 @@ SlashCmdList.LOOTTRAIL = function(text)
         GT.FontTest()
         return
     end
+    if text == "sounds" then
+        if GT.SoundTest then GT.SoundTest() end
+        return
+    end
+    if text == "talentcheck" then
+        if GT.TalentCheck then GT.TalentCheck() end
+        return
+    end
     if text == "runcheck" then
         local ok, err = pcall(GT.RunReport, GT.People and GT.People() or {})
         if not ok then GT.Say("Run check failed: " .. tostring(err)) end
@@ -2532,7 +2540,7 @@ SlashCmdList.LOOTTRAIL = function(text)
         return
     end
     -- The Loot Trail window: /ltrail menu (or friends, group, config to open on that page).
-    local pane = ({ menu = "", window = "", friends = "friends", group = "dungeons", dungeons = "dungeons", quests = "quests", config = "config", path = "path" })[text]
+    local pane = ({ menu = "", window = "", friends = "friends", group = "dungeons", dungeons = "dungeons", quests = "quests", config = "config", path = "path", crafting = "crafting" })[text]
     if pane and GT.ToggleWindow then
         GT.ToggleWindow(pane ~= "" and pane or nil)
         return

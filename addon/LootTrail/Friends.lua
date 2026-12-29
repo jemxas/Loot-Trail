@@ -53,9 +53,19 @@ local function CharDB()
     LootTrailCharDB = type(LootTrailCharDB) == "table" and LootTrailCharDB or {}
     local c = LootTrailCharDB
     c.owned = type(c.owned) == "table" and c.owned or {}         -- guide item IDs already counted as yours
+    if type(c.history) ~= "table" then
+        -- Your own pickups, newest first and never cut short. The first time, it starts
+        -- with yours from the recent gear feed (which keeps the last 20 from everyone).
+        c.history = {}
+        local me = UnitName and UnitName("player")
+        for _, e in ipairs(DB().feed) do
+            if me and e.who == me then c.history[#c.history + 1] = { id = e.id, item = e.item, where = e.where, at = e.at, level = e.level } end
+        end
+    end
     return c
 end
 GT.FriendsDB = DB
+function GT.MyHistory() return CharDB().history end
 
 local function Now() return (time and time()) or 0 end
 -- Everyone is known by their character name alone. Messages arrive as
@@ -268,7 +278,7 @@ local function MyGear(g)
         if SLOT_INDEX[slot] then
             local id = IDOf(r.itemID ~= 0 and r.itemID or nil, r.item)
             rows[#rows + 1] = { bracket = r.bracket, slot = slot, itemID = id, have = Have(id), name = r.item,
-                source = r.source, where = r.where, boss = r.boss, level = r.level }
+                source = r.source, where = r.where, boss = r.boss, level = r.level, questID = r.questID }
         end
     end
     return rows
@@ -1087,19 +1097,52 @@ end
 
 -- Your new pickups ------------------------------------------------------------------------
 
--- Compares the guide items you own with last time: new ones go in the feed, to friends and to the group.
+-- Gear only counts as new when Loot Trail first saw you without it, and it then turned up in
+-- your bags or on you. Gear you already had (after a new guide code or a spec change, say)
+-- and gear from your bank is remembered as yours, without a word to anyone.
+local missing = {}          -- guide items you didn't have at the last look: ID, or lower case name
+local lookedAt              -- the guide that look was for
+local settled = false       -- true once your bags have loaded after logging in
+local bankOpen = false
+
+-- In your bags or worn: like Have, without the bank.
+local function OnYou(id)
+    local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    local ok, n = pcall(count, id, false)
+    if ok and not GT.IsSecret(n) and (tonumber(n) or 0) > 0 then return true end
+    if not IsEquippedItem then return false end
+    local ok2, worn = pcall(IsEquippedItem, id)
+    return ok2 and not GT.IsSecret(worn) and worn and true or false
+end
+
+-- Compares the guide items you own with last time: new ones go in your history, in the feed,
+-- to friends and to the group.
 local function CheckPickups(quiet)
     local c = CharDB()
     local changed = false
     local seen = {}
+    quiet = quiet or not settled
+    lookedAt = GT.ActiveGuide and GT.ActiveGuide()
     local function one(id, name, where)
-        if id <= 0 or seen[id] then return end
+        local key = string.lower(name or "")
+        if id <= 0 then
+            -- The game doesn't know this item yet, so it isn't in your bags.
+            if not quiet and key ~= "" then missing[key] = true end
+            return
+        end
+        if seen[id] then return end
         seen[id] = true
-        if c.owned[id] or not Have(id) then return end
+        if c.owned[id] then return end
+        if not Have(id) then
+            if not quiet then missing[id] = true end
+            return
+        end
+        local new = (missing[id] or missing[key]) and not quiet and not bankOpen and OnYou(id)
         c.owned[id] = true
         changed = true
-        if quiet then return end
+        if not new then return end
         local level = UnitLevel and UnitLevel("player") or nil
+        table.insert(c.history, 1, { id = id, item = name, where = where or "", at = Now(), level = tonumber(level) })
         AddFeed(Me(), id, name, where or "", level)
         local msg = "G^" .. id .. "^" .. Clean(name) .. "^" .. Clean(where or "") .. "^" .. (level or "")
         if GT.Opt("shareFriends") then
@@ -1121,6 +1164,17 @@ local function CheckPickups(quiet)
     return changed
 end
 GT.FriendsCheckPickups = CheckPickups
+
+-- A new guide code or a spec change brings other gear: look at once, before you loot any of it.
+do
+    local t, acc = CreateFrame("Frame"), 0
+    t:SetScript("OnUpdate", function(_, dt)
+        acc = acc + (dt or 0)
+        if acc < 0.5 then return end
+        acc = 0
+        if settled and GT.ActiveGuide and GT.ActiveGuide() ~= lookedAt then CheckPickups(false) end
+    end)
+end
 
 function GT.FriendsAgo(t)
     local d = Now() - (t or 0)
@@ -1186,6 +1240,7 @@ ev:RegisterEvent("FRIENDLIST_UPDATE")
 for _, e in ipairs({ "BN_FRIEND_INFO_CHANGED", "BN_FRIEND_ACCOUNT_ONLINE", "BN_FRIEND_ACCOUNT_OFFLINE" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:RegisterEvent("BAG_UPDATE_DELAYED")
 ev:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("QUEST_TURNED_IN")
@@ -1201,6 +1256,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
         end
         for name, st in pairs(DB().friends) do st.fresh = nil; byWhisper[name] = st.byWhisper end
         CheckPickups(true)   -- what you already own isn't news
+        local function settle() settled = true; CheckPickups(false) end
+        if C_Timer and C_Timer.After then C_Timer.After(5, settle) else settle() end
         if C_FriendList and C_FriendList.ShowFriends then pcall(C_FriendList.ShowFriends) end
         if C_Timer and C_Timer.After then C_Timer.After(5, HelloAll) else HelloAll() end
         for name, f in pairs(FriendsList()) do wasOnline[name] = f.online and not f.far end
@@ -1239,6 +1296,12 @@ ev:SetScript("OnEvent", function(_, event, ...)
             if not list[name] then wasOnline[name] = false; known[name] = nil end
         end
         Redraw()
+    elseif event == "BANKFRAME_OPENED" then
+        bankOpen = true
+        CheckPickups(false)
+    elseif event == "BANKFRAME_CLOSED" then
+        CheckPickups(false)   -- while it still counts as open: what you took out isn't new
+        bankOpen = false
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- After a loading screen or /reload: check the group again.
         if #PartyMembers() > 0 then CheckSoon() end

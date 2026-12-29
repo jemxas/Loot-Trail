@@ -1,4 +1,4 @@
-Loot Trail 1.5.6 (WoW Forever 1.60.1)
+Loot Trail 1.6.0 (WoW Forever 1.60.1)
 
 Install
   Put the LootTrail folder in
@@ -21,6 +21,7 @@ or a key you set)
   My Loot Trail Path  your gear by milestone (20, 30, 40, 50, best in slot)
     Friends           what your friends with Loot Trail picked up, and their gear
   Guide               the guide, section by section
+    Crafting          the crafted gear on your guide: skill, recipe and materials
   Current group
     Dungeons          your party, the dungeons the group needs most, and the
                       current run's bosses with who needs each drop
@@ -42,11 +43,13 @@ Rewards and dungeon drops
 Commands
   /ltrail             open the Loot Trail tab (or paste a code)
   /ltrail menu        open the Loot Trail window
+  /ltrail crafting    open the Crafting page
   /ltrail sync        ask your group for their guides now
   /ltrail config      settings
   /ltrail minimap     show or hide the minimap button
   /ltrail status      version and add-on check
   /ltrail glowtest    show the guide item glow on sample windows
+  /ltrail sounds      play the milestone complete sounds
   /ltrail help        every command
   /loottrail works the same as /ltrail.
 

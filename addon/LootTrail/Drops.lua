@@ -394,7 +394,7 @@ function GT.PlaceLikeToast(a)
     return nil
 end
 local alertFrame, alertToken
-function GT.ShowAlert(item, what)
+function GT.ShowAlert(item, what, title)
     local a = alertFrame
     if not a then
         a = CreateFrame("Frame", "LootTrailAlert", UIParent)
@@ -411,8 +411,6 @@ function GT.ShowAlert(item, what)
         a.icon:SetPoint("LEFT", a, "LEFT", 10, 0)
         a.icon:SetTexture("Interface\\AddOns\\LootTrail\\Media\\Icon")
         a.title = a:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        a.title:SetPoint("TOPLEFT", a.icon, "TOPRIGHT", 10, -1)
-        a.title:SetPoint("RIGHT", a, "RIGHT", -10, 0)
         a.title:SetJustifyH("LEFT")
         a.title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
         a.text = a:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -439,8 +437,16 @@ function GT.ShowAlert(item, what)
         a:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 20, 260)
     end
     Paint(a)
-    a.title:SetText(LABEL .. " - " .. (what or "Roll Need!"))
+    a.title:SetText(title or (LABEL .. " - " .. (what or "Roll Need!")))
     a.text:SetText(item or "")
+    -- A title on its own sits in the middle of the box.
+    a.title:ClearAllPoints()
+    if (item or "") == "" then
+        a.title:SetPoint("LEFT", a.icon, "RIGHT", 10, 0)
+    else
+        a.title:SetPoint("TOPLEFT", a.icon, "TOPRIGHT", 10, -1)
+    end
+    a.title:SetPoint("RIGHT", a, "RIGHT", -10, 0)
     if a.SetAlpha then a:SetAlpha(1) end
     a:Show()
     local token = {}

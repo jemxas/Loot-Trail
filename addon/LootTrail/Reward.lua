@@ -145,7 +145,8 @@ local function idOf(itemID, name)
         local ok, id = pcall(info, name)
         if ok and tonumber(id) then return tonumber(id) end
     end
-    return nil
+    -- The game only knows a name it has seen. Crafted guide gear has its own list (Progress.lua).
+    return type(name) == "string" and GT.CRAFTED_ID and GT.CRAFTED_ID[string.lower(name)] or nil
 end
 GT.ItemIDOf = idOf
 
@@ -155,7 +156,11 @@ function GT.IsGuideItem(itemID, name)
     if GT.glowItem and tonumber(itemID) == GT.glowItem then return true end   -- /ltrail glowtest
     local listed = GT.GuideDrop(itemID, name) ~= nil
         or (type(name) == "string" and GT.GuideItems()[string.lower(name)] == true)
-    if not listed then return false end
+    if not listed then
+        -- A recipe for crafted gear on your guide counts too (Progress.lua).
+        if GT.IsGuideRecipe then return GT.IsGuideRecipe(itemID, name) end
+        return false
+    end
     if not GT.CanUse(itemID or name, true) then return false end
     local id = idOf(itemID, name)
     -- Second result: true when it's a guide item you already own.
