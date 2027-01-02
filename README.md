@@ -91,12 +91,16 @@ The website always has the newest list.
 
 | Part | Current version | Download |
 | --- | --- | --- |
-| Loot Trail add-on | 1.6.0 | [CurseForge](https://www.curseforge.com/wow/addons/loot-trail) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/addon-v1.6.0) |
+| Loot Trail add-on | 1.6.1 | [CurseForge](https://www.curseforge.com/wow/addons/loot-trail) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/addon-v1.6.1) |
 | Website | 1.5.0 | [jemxas.github.io/Loot-Trail](https://jemxas.github.io/Loot-Trail/) · [Release post](https://github.com/jemxas/Loot-Trail/releases/tag/site-v1.5.0) |
 
 Each finished update gets a post on the [Releases](https://github.com/jemxas/Loot-Trail/releases) page. Add-on releases include a zip you can unpack straight into your `Interface/AddOns` folder.
 
 ### What changed
+
+#### Add-on 1.6.1
+- **Fix, Friends page:** if the game won't share one friend's details, the rest of your friends still show. Before, the whole page could go blank.
+- **Fix, saved friends:** friends you've already synced with stay listed as offline while the game's friends list isn't available.
 
 #### Add-on 1.6.0: The Discovery Update
 - **New gear unlocked:** reach the level for gear on your guide and you get a popup. The piece gets a gold NEW tag until you've hovered over it.

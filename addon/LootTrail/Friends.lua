@@ -151,15 +151,29 @@ end
 
 -- The friends list and the group -----------------------------------------------------------
 
+-- The game can hide any of this from add-ons. Every friend is read on their own, through
+-- Seen, so one it won't tell us about never takes the others off the Friends page.
+local charFriends = 0    -- how many the character friends list had when last read
+local BN_FIELDS = { "isOnline", "clientProgram", "wowProjectID", "characterName", "realmName", "hasRealmInfo",
+    "isInCurrentRegion", "factionName", "characterLevel", "className", "gameAccountID" }
+local function Seen(t, key)
+    local ok, v = pcall(function() return t[key] end)
+    if not ok or GT.IsSecret(v) then return nil end
+    return v
+end
 -- name -> { online, level, class } for everyone on the friends list.
 -- far: a Battle.net friend's character you can't whisper (other faction or region).
 local function FriendsList()
     local out = {}
+    charFriends = 0
     if C_FriendList and C_FriendList.GetNumFriends then
-        local n = C_FriendList.GetNumFriends() or 0
+        local okC, n = pcall(C_FriendList.GetNumFriends)
+        n = okC and not GT.IsSecret(n) and tonumber(n) or 0
+        charFriends = n
         for i = 1, n do
-            local f = C_FriendList.GetFriendInfoByIndex(i)
-            if f and f.name then out[Short(f.name)] = { online = f.connected and true or false, level = f.level, class = f.className } end
+            local ok, f = pcall(C_FriendList.GetFriendInfoByIndex, i)
+            local name = ok and type(f) == "table" and GT.Plain(Seen(f, "name"))
+            if name and name ~= "" then out[Short(name)] = { online = Seen(f, "connected") and true or false, level = Seen(f, "level"), class = Seen(f, "className") } end
         end
     elseif GetNumFriends and GetFriendInfo then
         for i = 1, GetNumFriends() or 0 do
@@ -172,11 +186,13 @@ local function FriendsList()
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     if BNGetNumFriends and C_BattleNet and C_BattleNet.GetFriendNumGameAccounts and C_BattleNet.GetFriendGameAccountInfo then
         local okN, total = pcall(BNGetNumFriends)
-        for i = 1, (okN and tonumber(total) or 0) do
+        for i = 1, (okN and not GT.IsSecret(total) and tonumber(total) or 0) do
             local okA, na = pcall(C_BattleNet.GetFriendNumGameAccounts, i)
-            for j = 1, (okA and tonumber(na) or 0) do
-                local okG, g = pcall(C_BattleNet.GetFriendGameAccountInfo, i, j)
-                if okG and type(g) == "table" and g.isOnline and g.clientProgram == (BNET_CLIENT_WOW or "WoW")
+            for j = 1, (okA and not GT.IsSecret(na) and tonumber(na) or 0) do
+                local okG, info = pcall(C_BattleNet.GetFriendGameAccountInfo, i, j)
+                local g = okG and type(info) == "table" and {} or nil
+                for _, k in ipairs(g and BN_FIELDS or {}) do g[k] = Seen(info, k) end
+                if g and g.isOnline and g.clientProgram == (BNET_CLIENT_WOW or "WoW")
                     and (not WOW_PROJECT_ID or not g.wowProjectID or g.wowProjectID == WOW_PROJECT_ID)
                     and type(g.characterName) == "string" and g.characterName ~= "" then
                     local full = g.characterName
@@ -1190,9 +1206,10 @@ function GT.FriendNames()
     for name, st in pairs(DB().friends) do
         if list[name] then
             out[#out + 1] = name
-        elseif st.bnet then
-            -- A Battle.net friend who isn't on WoW Forever right now: still listed, offline.
-            list[name] = { online = false, level = st.level, class = st.class, bnet = true }
+        elseif st.bnet or charFriends == 0 then
+            -- A Battle.net friend who isn't on WoW Forever right now, or the game hasn't
+            -- given us its friends list: still listed, offline.
+            list[name] = { online = false, level = st.level, class = st.class, bnet = st.bnet }
             out[#out + 1] = name
         end
     end
